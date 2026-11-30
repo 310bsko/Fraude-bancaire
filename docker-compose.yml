@@ -64,6 +64,22 @@ services:
       mc mb --ignore-existing local/datalake;
       exit 0"
 
+  # ---------- Spark (mode local, un seul conteneur) : on lance les jobs avec docker compose exec ----------
+  spark:
+    image: spark:3.5.7-scala2.12-java17-python3-ubuntu
+    container_name: spark
+    user: root
+    command: ["sleep", "infinity"]
+    depends_on:
+      - kafka
+      - minio
+    ports:
+      - "4040:4040"          # interface web Spark (quand un job tourne)
+    volumes:
+      - ./spark/jobs:/opt/jobs:ro
+      - ./spark/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - spark-ivy:/opt/ivy   # cache des paquets Maven (téléchargés une seule fois)
+
   # ---------- Debezium (CDC) : démarré seulement à l'étape 3 ----------
   connect:
     image: quay.io/debezium/connect:2.7.3.Final
@@ -87,3 +103,4 @@ services:
 volumes:
   pg-data:
   minio-data:
+  spark-ivy:

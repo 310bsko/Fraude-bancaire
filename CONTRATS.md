@@ -40,3 +40,8 @@ Bucket `datalake` avec les préfixes `bronze/`, `silver/`, `gold/`.
 - MinIO : API `localhost:9000`, console `localhost:9001`, `minioadmin` / `minioadmin123`
 - Kafka : `localhost:9092` (depuis le PC), `kafka:19092` (entre conteneurs)
 - Debezium Connect : `localhost:8083`
+
+## Colonnes des tables bronze (identiques pour transactions et clients)
+`kafka_key`, `raw_value` (JSON brut en texte), `kafka_topic`, `kafka_partition`, `kafka_offset`,
+`kafka_timestamp`, `ingested_at`. Aucune transformation : le JSON est décodé en silver.
+Checkpoints Spark : `s3a://datalake/_checkpoints/bronze_<nom>`.
