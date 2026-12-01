@@ -64,3 +64,10 @@ Le n° de carte en clair n'existe qu'en bronze. Dès silver, on ne manipule que 
 - Règles (points) : montant_eleve 40, pays_inhabituel 30, rafale 50, voyage_impossible 60. Seuil : 40 (le cahier propose 70,
   mais avec ces points seul le voyage impossible dépasse 70 : voir `evaluate_gold.py`).
 - Simulateur : pour mesurer la détection, utiliser `--tps 5` (au-delà de ~10 tps, les 500 clients font tous des "rafales" normales).
+
+## Trino et tableau de bord
+- Trino : http://localhost:8081 (utilisateur quelconque, pas de mot de passe). Catalogue `delta`, schéma `fraud`.
+- Tables exposées : `silver_transactions_enriched`, `gold_scores`, `gold_alerts`. Les tables bronze ne sont PAS exposées
+  (elles contiennent les numéros de carte en clair).
+- Tableau de bord : http://localhost:8501 (lit `gold_alerts` et `gold_scores` via Trino).
+- Version de Trino fixée à 478 : à partir de la 481, la propriété `fs.native-s3.enabled` devient `fs.s3.enabled`.

@@ -82,6 +82,46 @@ services:
       - ./spark/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
       - spark-ivy:/opt/ivy   # cache des paquets Maven (téléchargés une seule fois)
 
+  # ---------- Hive Metastore : annuaire des tables pour Trino (stockage Derby local, sans volume) ----------
+  hive-metastore:
+    image: apache/hive:4.0.0
+    container_name: hive-metastore
+    depends_on:
+      - minio
+    environment:
+      SERVICE_NAME: metastore
+      HADOOP_OPTIONAL_TOOLS: hadoop-aws
+      HADOOP_CLASSPATH: /opt/hadoop/share/hadoop/tools/lib/*
+    volumes:
+      - ./hive/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+      - ./hive/core-site.xml:/opt/hive/conf/core-site.xml:ro
+
+  # ---------- Trino : SQL sur les tables Delta ----------
+  trino:
+    image: trinodb/trino:478
+    container_name: trino
+    mem_limit: 3g
+    depends_on:
+      - hive-metastore
+      - minio
+    ports:
+      - "8081:8080"          # interface web et API Trino (8080 est réservé à Airflow)
+    volumes:
+      - ./trino/catalog:/etc/trino/catalog:ro
+      - ./trino/init.sql:/init.sql:ro
+      - ./trino/requetes.sql:/requetes.sql:ro
+
+  # ---------- Tableau de bord des alertes (Streamlit) ----------
+  dashboard:
+    build: ./dashboard
+    container_name: dashboard
+    depends_on:
+      - trino
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./dashboard:/app
+
   # ---------- Debezium (CDC) : démarré seulement à l'étape 3 ----------
   connect:
     image: quay.io/debezium/connect:2.7.3.Final
