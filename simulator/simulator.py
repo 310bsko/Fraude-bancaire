@@ -55,14 +55,14 @@ def normal_amount(client):
     return max(500, min(random.lognormvariate(9.5, 0.8), client["credit_limit"] * 0.8))
 
 
-def make_scenario(client, scenario_rate):
+def make_scenario(client, scenario_rate, abroad_rate=0.003):
     """Retourne la liste des transactions d'un scénario (1 normale, ou une fraude)."""
     now = datetime.now(timezone.utc)
     home = client["home_country"]
 
     if random.random() >= scenario_rate:
         country = home
-        if random.random() < 0.01:   # 1 % de paiements à l'étranger NON frauduleux (réalisme)
+        if random.random() < abroad_rate:   # paiements à l'étranger NON frauduleux (réalisme)
             country = random.choice([c for c in USUAL_COUNTRIES if c != home])
         return [make_tx(client, normal_amount(client), country, now)]
 
@@ -101,6 +101,8 @@ def main():
     ap.add_argument("--pg-port", type=int, default=5433)
     ap.add_argument("--tps", type=float, default=5, help="scénarios par seconde")
     ap.add_argument("--fraud-rate", type=float, default=0.02, help="part visée de transactions frauduleuses")
+    ap.add_argument("--legit-abroad-rate", type=float, default=0.003,
+                    help="part de paiements légitimes faits à l'étranger (voyageurs)")
     ap.add_argument("--max", type=int, default=0, help="nombre de transactions à envoyer (0 = sans fin)")
     ap.add_argument("--dry-run", action="store_true", help="affiche les messages sans les envoyer à Kafka")
     args = ap.parse_args()
@@ -120,7 +122,7 @@ def main():
     try:
         while args.max == 0 or sent < args.max:
             client = random.choice(clients)
-            for tx in make_scenario(client, scenario_rate):
+            for tx in make_scenario(client, scenario_rate, args.legit_abroad_rate):
                 payload = json.dumps(tx, ensure_ascii=False)
                 if producer is None:
                     print(payload)

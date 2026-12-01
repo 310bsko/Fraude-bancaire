@@ -70,6 +70,8 @@ services:
     container_name: spark
     user: root
     command: ["sleep", "infinity"]
+    environment:
+      CARD_HASH_SECRET: ${CARD_HASH_SECRET:-dev-secret-a-changer}   # sel du hash des cartes (voir .env)
     depends_on:
       - kafka
       - minio

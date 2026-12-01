@@ -45,3 +45,22 @@ Bucket `datalake` avec les préfixes `bronze/`, `silver/`, `gold/`.
 `kafka_key`, `raw_value` (JSON brut en texte), `kafka_topic`, `kafka_partition`, `kafka_offset`,
 `kafka_timestamp`, `ingested_at`. Aucune transformation : le JSON est décodé en silver.
 Checkpoints Spark : `s3a://datalake/_checkpoints/bronze_<nom>`.
+
+## Table silver `silver_transactions_enriched`
+`transaction_id`, `card_hash` (SHA-256 salé du n° de carte, secret `CARD_HASH_SECRET` dans `.env`),
+`card_masked` (6 premiers + `******` + 4 derniers chiffres), `amount`, `currency`, `merchant`, `country`,
+`event_time` (timestamp UTC), `client_id`, `credit_limit`, `home_country`, `home_city`,
+`profile_found` (faux si la carte est inconnue de la base clients), `is_fraud`, `fraud_type`, `silver_processed_at`.
+Le n° de carte en clair n'existe qu'en bronze. Dès silver, on ne manipule que `card_hash` et `card_masked`.
+
+## Tables gold
+- `gold_scores` (`s3a://datalake/gold/scores`) : toutes les transactions notées. Colonnes : celles de silver utiles
+  (`transaction_id`, `card_hash`, `card_masked`, `amount`, `currency`, `merchant`, `country`, `event_time`, `client_id`,
+  `credit_limit`, `home_country`, `profile_found`) + `tx_count_window`, `prev_country`, `gap_sec`, `score` (entier),
+  `reasons` (règles déclenchées, séparées par des virgules), `is_suspect`, `scored_at`
+  + `is_fraud`, `fraud_type` (étiquettes, uniquement pour mesurer la détection).
+- `gold_alerts` (`s3a://datalake/gold/alerts`) : seulement les transactions suspectes (`score >= seuil`), SANS étiquettes.
+  C'est la table que lisent Trino et le tableau de bord des analystes.
+- Règles (points) : montant_eleve 40, pays_inhabituel 30, rafale 50, voyage_impossible 60. Seuil : 40 (le cahier propose 70,
+  mais avec ces points seul le voyage impossible dépasse 70 : voir `evaluate_gold.py`).
+- Simulateur : pour mesurer la détection, utiliser `--tps 5` (au-delà de ~10 tps, les 500 clients font tous des "rafales" normales).
