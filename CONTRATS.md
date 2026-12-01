@@ -71,3 +71,10 @@ Le n° de carte en clair n'existe qu'en bronze. Dès silver, on ne manipule que 
   (elles contiennent les numéros de carte en clair).
 - Tableau de bord : http://localhost:8501 (lit `gold_alerts` et `gold_scores` via Trino).
 - Version de Trino fixée à 478 : à partir de la 481, la propriété `fs.native-s3.enabled` devient `fs.s3.enabled`.
+
+## Airflow
+- Interface : http://localhost:8080 (utilisateur `admin`, mot de passe généré au premier démarrage : `docker compose logs airflow`).
+- DAG `fraude_pipeline` : bronze_ingestion -> silver_transformation -> gold_scoring -> controle_qualite -> rapport_detection,
+  toutes les 15 minutes ou à la demande. Chaque tâche lance un job Spark avec `docker exec spark ...` (jobs `--once`, idempotents).
+- Variable optionnelle `eval_since` (UTC, ex. 2026-12-01T07:20:00) : limite le rapport de détection à une période.
+- Ne pas lancer en même temps les jobs Spark à la main : ils partagent les mêmes checkpoints.

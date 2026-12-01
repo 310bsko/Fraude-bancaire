@@ -122,6 +122,23 @@ services:
     volumes:
       - ./dashboard:/app
 
+  # ---------- Airflow : orchestration (mode standalone, base SQLite : suffisant pour un projet local) ----------
+  airflow:
+    build: ./airflow
+    container_name: airflow
+    command: standalone
+    mem_limit: 3g
+    depends_on:
+      - spark
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__WEBSERVER__WORKERS: "1"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - /var/run/docker.sock:/var/run/docker.sock   # pour lancer "docker exec spark ..."
+
   # ---------- Debezium (CDC) : démarré seulement à l'étape 3 ----------
   connect:
     image: quay.io/debezium/connect:2.7.3.Final
